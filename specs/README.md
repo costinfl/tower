@@ -20,7 +20,8 @@ regardless of how green this is.
 | File | Upstream | Version | Licence |
 |---|---|---|---|
 | `github/api.github.com.slice.json` | [github/rest-api-description](https://github.com/github/rest-api-description) | `info.version` 1.1.4, fetched 2026-08-02 | MIT, stated in the file's own `info.license` |
-| `jira/` | not present — see below | | |
+| `jira/jira-cloud.slice.json` | [developer.atlassian.com](https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json) | `info.version` 1001.0.0-SNAPSHOT-d713ece, fetched 2026-12-03 | Apache 2.0, stated in the file's own `info.license` |
+| `jira/jira-cloud.errata.json` | Tower's own — see *Errata* below | | |
 
 Each file is a **slice**, not the whole description. GitHub's full description is 12.9 MB, which
 would dwarf this repository's own source and make every upstream edit an unreadable diff. The slice
@@ -55,9 +56,8 @@ python3 scripts/slice-openapi.py \
 
 ### Jira
 
-**Not committed, and it needs you rather than an agent.** `developer.atlassian.com` is unreachable
-from the environment Tower is developed in — blocked by the same network policy that blocks Jira
-itself — so the slice has never been produced here.
+Committed on 2026-12-03, the first time `developer.atlassian.com` was reachable from the environment
+Tower is developed in.
 
 ```
 python3 scripts/slice-openapi.py \
@@ -79,10 +79,38 @@ neither — it reads `summary` and `status`, which are the same shape in both �
 valid check on a v2 fixture. If Tower ever reads a description or a comment, this stops being true
 and the slice stops being the right thing to validate against.
 
-**Check the terms before committing it.** GitHub's description states MIT in the file itself.
-Atlassian's redistribution terms were not readable from the environment this was set up in, and
-nobody has checked them. If the file cannot be vendored, leave `specs/jira/` empty: the schema tests
-skip with a message naming what is unverified, which is the honest outcome and not a failure.
+**The terms.** Atlassian's description states Apache 2.0 in its own `info.license`, which the slice
+keeps, so the licence travels with the file the same way GitHub's MIT statement does. Its
+`termsOfService` points at the Atlassian Developer Terms, which govern using the API rather than
+redistributing a description of it.
+
+---
+
+## Errata
+
+A vendor's description can be wrong about the vendor. When a fixture follows what the server sends
+and the schema says otherwise, the fixture is not changed to agree with the schema: that would make
+it lie about the vendor in order to pass a check whose only job is to catch lies about the vendor.
+
+Instead the contradiction is written down in `<name>.errata.json` beside the slice. The slice itself
+is never edited, so it stays byte-identical to what `slice-openapi.py` produces and the drift check
+keeps meaning what it says.
+
+An erratum is deliberately narrow, and `VendorDescription` enforces each part:
+
+- It names **one operation, one status, one field (a JSON pointer) and one kind of violation** (the
+  validator's message key, which a failure prints in brackets). Anything else wrong in the same
+  response, or the same mistake in a neighbouring field, still fails.
+- It must give a **reason**. An entry without one, or for an operation the slice does not carry, is
+  refused when the file is read.
+- It must **still be needed**. A test that serves every fixture calls
+  `requireEveryErratumExercised()` last, so the day the vendor corrects their description the
+  erratum fails the build and is deleted, rather than staying behind as a standing excuse.
+
+There is one today. Jira's `serverInfo` schema calls `serverTime` an RFC 3339 `date-time`, which
+requires the offset written `+00:00`; the same description's own example for that response, and
+every other timestamp example in it, writes `+0000`, which is what Jira's Java serializer produces.
+The Connector does not read the field.
 
 ---
 

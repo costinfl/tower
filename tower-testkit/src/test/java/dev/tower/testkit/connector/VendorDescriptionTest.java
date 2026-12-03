@@ -123,6 +123,82 @@ class VendorDescriptionTest {
                 .hasMessageContaining("check-openapi-drift.sh");
     }
 
+    // --- Errata: where the vendor's description contradicts the vendor -------------
+
+    private static final String JIRA = "specs/jira/jira-cloud.slice.json";
+    private static final String SERVER_INFO = "/rest/api/3/serverInfo";
+
+    private VendorDescription jira() {
+        Optional<VendorDescription> found = VendorDescription.at(JIRA);
+        assumeTrue(found.isPresent(), VendorDescription.absenceOf(JIRA));
+        return found.get();
+    }
+
+    private ObjectNode serverInfo() {
+        try {
+            return (ObjectNode) JSON.readTree(Files.readString(Path.of(
+                    "../tower-connector-jira/src/test/resources/fixtures/server-info.json")));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String write(ObjectNode body) {
+        try {
+            return JSON.writeValueAsString(body);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Test
+    void an_erratum_waives_the_violation_it_names() {
+        VendorDescription jira = jira();
+        assertThat(jira.errata()).as("the Jira slice should be read with its errata").isNotEmpty();
+
+        jira.requireResponseMatches(SERVER_INFO, 200, write(serverInfo()));
+        jira.requireEveryErratumExercised();
+    }
+
+    @Test
+    void an_erratum_waives_nothing_else_in_the_same_response() {
+        // A wrong type in another field of the very response the erratum is about.
+        ObjectNode body = serverInfo();
+        body.putArray("versionNumbers").add("9").add("4").add("0");
+
+        assertThatThrownBy(() -> jira().requireResponseMatches(SERVER_INFO, 200, write(body)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("/versionNumbers");
+    }
+
+    @Test
+    void an_erratum_waives_the_same_mistake_only_in_the_field_it_names() {
+        // buildDate carries the same date-time format as serverTime. The erratum
+        // was written for serverTime, and does not stretch to its neighbour.
+        ObjectNode body = serverInfo();
+        body.put("buildDate", "2026-01-15T09:30:00.000+0000");
+
+        assertThatThrownBy(() -> jira().requireResponseMatches(SERVER_INFO, 200, write(body)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("/buildDate")
+                .hasMessageNotContaining("/serverTime");
+    }
+
+    @Test
+    void an_erratum_that_waived_nothing_is_reported_so_it_can_be_deleted() {
+        // As if Atlassian had corrected their description: the fixture now
+        // satisfies the schema, and the erratum has nothing left to excuse.
+        ObjectNode body = serverInfo();
+        body.put("serverTime", "2026-01-15T09:30:00.000+00:00");
+        VendorDescription jira = jira();
+        jira.requireResponseMatches(SERVER_INFO, 200, write(body));
+
+        assertThatThrownBy(jira::requireEveryErratumExercised)
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("waived nothing")
+                .hasMessageContaining("/serverTime");
+    }
+
     @Test
     void reports_a_description_that_is_not_committed_rather_than_pretending() {
         assertThat(VendorDescription.at("specs/nowhere/absent.json")).isEmpty();
