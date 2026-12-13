@@ -51,13 +51,13 @@
       <groupId>com.atlassian.oai</groupId>
       <artifactId>swagger-request-validator-core</artifactId>
     </dependency>
-    <!-- Corrupting a fixture through its JSON tree, in this module's own tests.
-         Declared rather than taken transitively from the validator, so a change
-         there cannot quietly remove it. -->
+    <!-- Reading a description's errata file, and corrupting a fixture through its
+         JSON tree in this module's own tests. Declared rather than taken
+         transitively from the validator, so a change there cannot quietly
+         remove it. -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

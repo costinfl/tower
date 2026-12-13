@@ -1,0 +1,12 @@
+{
+  "about": "Places where Atlassian's description of its API contradicts Atlassian. Each entry waives one violation in one field of one response and nothing else. Read by tower-testkit's VendorDescription; specs/README.md explains why these live beside the slice rather than in it.",
+  "errata": [
+    {
+      "operation": "/rest/api/3/serverInfo",
+      "status": 200,
+      "pointer": "/serverTime",
+      "key": "validation.response.body.schema.format.date-time",
+      "reason": "The schema declares serverTime as format date-time, which is RFC 3339 and requires the offset written +00:00. The same description's own example for this response gives 2020-03-31T16:43:50.000+0000, and every timestamp example anywhere in the full description uses that +0000 form — the form Jira's Java serializer writes. The fixture follows the example and the server; the format annotation is the part that is wrong. The Connector does not read serverTime."
+    }
+  ]
+}

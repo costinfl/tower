@@ -129,3 +129,22 @@ that prompted this: whether the fixtures resemble what the vendor actually sends
 **Recording real responses for every vendor and skipping descriptions.** Strongest where it is possible, and
 it is what GitHub does here. It is not possible for a vendor nobody can reach, which is precisely the
 Connector with the least evidence behind it.
+
+---
+
+## Addendum — 2026-12-03: Atlassian's description, and a description wrong about its own server
+
+`developer.atlassian.com` became reachable, and `specs/jira/` was committed (Apache 2.0, stated in the
+file). The paragraph above about absence describes the position before that date and is left as written.
+
+First contact went the way this ADR predicted it might. Two of the three hand-written Jira fixtures passed
+as written. The third failed on `serverInfo.serverTime`: the schema calls it an RFC 3339 `date-time`, and
+the description's own example for that very response — like every timestamp example in the file — writes
+the offset `+0000`, which RFC 3339 does not allow and which is what Jira sends.
+
+*Where a real response can be recorded, it is* already conceded that a description can be wrong about its
+own server. This is the first case of it, and it adds one rule: **the fixture is not bent to fit the
+description.** Doing so would make it lie about the vendor in order to pass a check whose only purpose is to
+catch lies about the vendor. The contradiction is recorded as an erratum beside the slice — one operation,
+one field, one kind of violation, a stated reason — and an erratum that stops waiving anything fails the
+build, so it leaves when the vendor corrects their document. `specs/README.md` describes the format.
