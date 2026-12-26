@@ -109,8 +109,18 @@ This checklist tracks the architectural documentation required before implementa
 - [x] tower-testkit: recording HTTP server and the conformance suite every Issue Tracking Connector extends
 - [x] GitHub fixtures recorded from the real API, checked against GitHub's published description
 - [x] The validator proven to fail: a corrupted recording is caught and the field named
-- [ ] Jira fixtures checked against Atlassian's description — `specs/jira/` needs producing on a machine
-      that can reach developer.atlassian.com, and its redistribution terms checking first
+- [x] Jira fixtures checked against Atlassian's description. `specs/jira/` produced once
+      developer.atlassian.com became reachable; Apache 2.0, stated in the file itself. Two of the
+      three hand-written fixtures passed as written. The third stopped on `serverTime`, where
+      Atlassian's schema says RFC 3339 and Atlassian's own example says `+0000` — the fixture follows
+      the example and the server, so the contradiction is recorded as an erratum against the
+      description rather than corrected in the fixture
+- [x] Errata beside a slice (`specs/<vendor>/<name>.errata.json`): one operation, one field, one kind
+      of violation, a stated reason, and a build failure the day the vendor fixes their side. Proven
+      narrow: a different error in the same response, and the same error in the neighbouring field,
+      both still fail
+- [ ] GitHub's slice has drifted upstream since 2026-08-02 (`scripts/check-openapi-drift.sh`). Not
+      refreshed: that is a decision to make having read the diff, not a side effect of other work
 
 ## CI/CD Connector
 

@@ -24,12 +24,18 @@ import dev.tower.testkit.connector.VendorDescription;
  * exactly why ADR-019 exists.
  *
  * <p>The check that makes them worth anything is
- * {@link VendorDescription}: once {@code specs/jira/} is committed, every body
- * served here is measured against Atlassian's own description before it is used,
- * and a field invented from memory fails the build. Until then the tests that
- * depend on it skip with a stated reason, and the live check in CHECKLIST.md is
- * the only thing that has ever spoken to a real Jira. Which is to say: nothing
- * has.
+ * {@link VendorDescription}: every body served here is measured against
+ * Atlassian's own description, committed under {@code specs/jira/}, before it is
+ * used, and a field invented from memory fails the build. On first contact it
+ * passed two of the three fixtures as written and stopped at the third — a
+ * timestamp the description's schema calls RFC 3339 and the description's own
+ * example does not write that way. That one is recorded as an erratum against
+ * Atlassian rather than corrected in the fixture; {@code jira-cloud.errata.json}
+ * says why.
+ *
+ * <p>What this still does not establish is that a real Jira answers this way.
+ * The live check in CHECKLIST.md is the only thing that would, and nothing has
+ * spoken to a real Jira yet.
  */
 final class JiraTracker {
 
@@ -91,6 +97,10 @@ final class JiraTracker {
 
     boolean hasDescription() {
         return jira.isPresent();
+    }
+
+    void requireEveryErratumExercised() {
+        jira.ifPresent(VendorDescription::requireEveryErratumExercised);
     }
 
     private void answerWithChecked(String path, String template, ObjectNode body) {

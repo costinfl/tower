@@ -109,6 +109,11 @@ class JiraIssueTrackerConnectorTest extends IssueTrackerConnectorContract {
             jira.givenIssue(new CannedIssue("PROJ-1", "Anything", "In Review", false));
             jira.givenTheSiteAnswers();
             jira.givenTheCredentialIsAccepted();
+
+            // Every fixture has now been served, so every erratum should have had
+            // something to waive. One that did not means Atlassian corrected their
+            // description, and the excuse should go with the error it excused.
+            jira.requireEveryErratumExercised();
         }
     }
 
